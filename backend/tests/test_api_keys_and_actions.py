@@ -117,6 +117,20 @@ class TestApiKeys(ApiKeyActionsBase):
         key_row = self.db.query(ApiKey).one()
         self.assertIsNotNone(key_row.last_used_at)
 
+    def test_pages_list_allows_legacy_row_without_updated_at(self):
+        """A legacy row must not make the full pages endpoint return 500."""
+        self.page.updated_at = None
+        self.db.commit()
+
+        data = self._create_key()
+        res = self.anon.get(
+            f"{API_PREFIX}/pages?project_id={self.project.id}",
+            headers={"X-API-Key": data["api_key"]},
+        )
+
+        self.assertEqual(res.status_code, 200, res.text)
+        self.assertIsNone(res.json()[0]["updated_at"])
+
     def test_revoked_key_gets_401(self):
         data = self._create_key()
         revoke = self.client.delete(f"{API_PREFIX}/api-keys/{data['id']}")

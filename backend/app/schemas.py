@@ -172,7 +172,9 @@ class PageOut(OrmBase):
     approved_action: str | None = None
     execution_notes: str | None = None
     created_at: datetime
-    updated_at: datetime
+    # Older database rows may predate the server-side default for this field.
+    # Keep those records readable while creation is normalised in the router.
+    updated_at: datetime | None = None
 
 
 # --- Keywords ---

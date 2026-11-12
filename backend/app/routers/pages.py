@@ -43,7 +43,10 @@ def list_pages(
 
 @router.post("", response_model=PageOut, status_code=201)
 def create_page(payload: PageCreate, db: Session = Depends(get_db)):
-    page = Page(**payload.model_dump())
+    # Set both timestamps explicitly. This avoids relying on a database-level
+    # default which may be absent on older production schemas.
+    now = dt.datetime.now(dt.timezone.utc)
+    page = Page(**payload.model_dump(), created_at=now, updated_at=now)
     db.add(page)
     db.commit()
     db.refresh(page)
