@@ -1,0 +1,84 @@
+{
+  "name": "TEST ONLY · Notion Contenidos → CRM Project 5",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "b289f5b8-69c8-449e-916a-52b006d4e001",
+      "name": "Run test manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "content": "## Safe return-path test only\n\n- Manual execution only; this workflow must remain **inactive**.\n- Reads exactly one known Project 5 test row from the active Notion **Contenidos** database.\n- It updates only the CRM page's `execution_notes` field to record that the return path was verified.\n- It never changes the title, content, approval, publication, or WordPress fields.\n- It never creates a CRM page or a Notion row.",
+        "height": 250,
+        "width": 560,
+        "color": 5
+      },
+      "id": "0a5f1861-d100-4fae-a60d-5e6270b9e002",
+      "name": "READ BEFORE RUNNING",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [80, 20]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.notion.com/v1/databases/a857f461363d828a81ec81934bccf465/query",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "notionApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Notion-Version", "value": "2022-06-28" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { filter: { property: 'URL', url: { equals: 'https://example.test/crm-project-5-notion-sync' } }, page_size: 1 } }}",
+        "options": {}
+      },
+      "id": "e8e787cf-ae59-47da-909d-2b623126a003",
+      "name": "Notion: Find Project 5 test row",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = $input.first().json.results || [];\nif (results.length !== 1) {\n  throw new Error(`Expected exactly one Notion test row, found ${results.length}. Nothing was changed.`);\n}\n\nconst row = results[0];\nconst title = (row.properties?.Contenido?.title || []).map((part) => part.plain_text).join('');\nreturn [{\n  json: {\n    crm_page_id: 20,\n    notion_page_id: row.id,\n    notion_title: title,\n    execution_notes: `Notion → CRM return-path test verified manually from Notion row ${row.id} on ${new Date().toISOString()}.`,\n  },\n}];"
+      },
+      "id": "e0dde49d-cb02-4b1c-803d-ae7b5268e004",
+      "name": "Prepare safe CRM update",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [770, 300]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://crmpersonal.es/api/seo-crm/v1/pages/{{ $json.crm_page_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { execution_notes: $json.execution_notes } }}",
+        "options": {}
+      },
+      "id": "598cc0d9-2d66-421a-af8b-6cbdb36be005",
+      "name": "CRM: Mark return test verified",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1050, 300]
+    }
+  ],
+  "connections": {
+    "Run test manually": { "main": [[{ "node": "Notion: Find Project 5 test row", "type": "main", "index": 0 }]] },
+    "Notion: Find Project 5 test row": { "main": [[{ "node": "Prepare safe CRM update", "type": "main", "index": 0 }]] },
+    "Prepare safe CRM update": { "main": [[{ "node": "CRM: Mark return test verified", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}
