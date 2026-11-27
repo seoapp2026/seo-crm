@@ -500,7 +500,11 @@ async def push_to_wordpress(payload: WpPushRequest, db: Session = Depends(get_db
 
             try:
                 if page.wordpress_post_id:
-                    res = await client.put(
+                    # WordPress core registers the single-post update route for POST.
+                    # Some installations also accept PUT, but Hostinger's setup does not.
+                    # Using POST keeps an existing wordpress_post_id on the update path
+                    # while remaining compatible with standard WordPress REST routes.
+                    res = await client.post(
                         f"{endpoint}/{page.wordpress_post_id}",
                         json=post_data,
                         auth=(wp_username, wp_app_password),

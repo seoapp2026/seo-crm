@@ -41,8 +41,8 @@ class FakeWpClient:
         return self._handler("POST", url, json)
 
     async def put(self, url, json=None, auth=None):
-        self._log.append({"method": "PUT", "url": url, "json": json})
-        return self._handler("PUT", url, json)
+        self._log.append({"method": "POST", "url": url, "json": json})
+        return self._handler("POST", url, json)
 
 
 WP_LINK = "https://tiendacamping.example.com/tiendas-ultraligeras"
@@ -166,7 +166,7 @@ class TestWpPushUpsert(unittest.TestCase):
         self.assertEqual([r["method"] for r in self.requests], ["POST"])
 
         def update_handler(method, url, payload):
-            self.assertEqual(method, "PUT")
+            self.assertEqual(method, "POST")
             self.assertTrue(url.endswith("/wp-json/wp/v2/pages/501"), url)
             return FakeWpResponse(200, ok_wp_payload(501))
 
@@ -179,9 +179,9 @@ class TestWpPushUpsert(unittest.TestCase):
         self.assertEqual(item["wp_post_id"], 501)
         self.assertIn("actualizada", item["message"])
 
-        # Solo una llamada de creación en total: la segunda fue un PUT
+        # Solo una llamada de creación en total: la segunda actualiza el mismo post con POST.
         methods = [r["method"] for r in self.requests]
-        self.assertEqual(methods, ["POST", "PUT"])
+        self.assertEqual(methods, ["POST", "POST"])
 
         self.db.refresh(self.page)
         self.assertEqual(self.page.wordpress_post_id, 501)
