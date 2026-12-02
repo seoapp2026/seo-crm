@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -58,9 +60,13 @@ def list_projects(
     response: Response,
     skip: int = Query(DEFAULT_SKIP, ge=0),
     limit: int = Query(DEFAULT_LIMIT, ge=1, le=MAX_LIMIT),
+    include_archived: bool = Query(False),
     db: Session = Depends(get_db),
 ):
-    q = db.query(Project).order_by(Project.created_at.desc())
+    q = db.query(Project)
+    if not include_archived:
+        q = q.filter(Project.is_archived.is_(False))
+    q = q.order_by(Project.created_at.desc())
     items, total = fetch_page(q, skip, limit)
     set_page_headers(response, total, skip, limit)
     return items
@@ -93,6 +99,32 @@ def update_project(project_id: int, payload: ProjectUpdate, db: Session = Depend
     db.commit()
     db.refresh(project)
     _sync_auth_targets(db, project)
+    return project
+
+
+@router.post("/{project_id}/archive", response_model=ProjectOut)
+def archive_project(project_id: int, db: Session = Depends(get_db)):
+    """Hide a project from normal working views without deleting its data."""
+    project = db.get(Project, project_id)
+    if not project:
+        raise HTTPException(status_code=404, detail="Proyecto no encontrado")
+    project.is_archived = True
+    project.archived_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(project)
+    return project
+
+
+@router.post("/{project_id}/restore", response_model=ProjectOut)
+def restore_project(project_id: int, db: Session = Depends(get_db)):
+    """Restore a previously archived project to normal working views."""
+    project = db.get(Project, project_id)
+    if not project:
+        raise HTTPException(status_code=404, detail="Proyecto no encontrado")
+    project.is_archived = False
+    project.archived_at = None
+    db.commit()
+    db.refresh(project)
     return project
 
 

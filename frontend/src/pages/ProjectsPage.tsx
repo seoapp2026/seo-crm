@@ -19,7 +19,8 @@ const emptyForm = () => ({
 
 export function ProjectsPage() {
   const { setTopbarAction, toast } = useApp()
-  const { projects, reload } = useProjects()
+  const [showArchived, setShowArchived] = useState(false)
+  const { projects, reload } = useProjects(showArchived)
   const [editing, setEditing] = useState<Project | null>(null)
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState(emptyForm())
@@ -82,6 +83,12 @@ export function ProjectsPage() {
       </div>
 
       <div className="card">
+        <div className="row-actions" style={{ justifyContent: 'space-between', padding: '14px 16px 0' }}>
+          <span className="muted">Los proyectos archivados se conservan, pero no aparecen en las vistas de trabajo.</span>
+          <button type="button" className="btn btn-sm btn-ghost" onClick={() => setShowArchived(!showArchived)}>
+            {showArchived ? 'Ocultar archivados' : 'Mostrar archivados'}
+          </button>
+        </div>
         <table>
           <thead>
             <tr>
@@ -96,7 +103,7 @@ export function ProjectsPage() {
             {projects.map((p) => (
               <tr key={p.id}>
                 <td>
-                  <div className="t-title">{p.name}</div>
+                  <div className="t-title">{p.name} {p.is_archived && <span className="muted">(Archivado)</span>}</div>
                   <div className="t-sub">{p.description || '—'}</div>
                 </td>
                 <td className="mono t-sub">{p.gsc_site_url || '—'}</td>
@@ -105,6 +112,26 @@ export function ProjectsPage() {
                 <td>
                   <div className="row-actions">
                     <button type="button" className="btn btn-sm btn-ghost" onClick={() => openEdit(p)}>Editar</button>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-ghost"
+                      onClick={async () => {
+                        try {
+                          if (p.is_archived) {
+                            await api.projects.restore(p.id)
+                            toast('Proyecto restaurado')
+                          } else {
+                            await api.projects.archive(p.id)
+                            toast('Proyecto archivado')
+                          }
+                          reload()
+                        } catch (e) {
+                          toast(e instanceof Error ? e.message : 'No se pudo actualizar el proyecto')
+                        }
+                      }}
+                    >
+                      {p.is_archived ? 'Restaurar' : 'Archivar'}
+                    </button>
                     <button
                       type="button"
                       className="btn btn-sm btn-danger"

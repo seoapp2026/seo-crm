@@ -48,6 +48,8 @@ class ProjectOut(OrmBase):
     wp_url: str | None = None
     wp_username: str | None = None
     # wp_app_password is write-only: never returned by the API (stored encrypted at rest).
+    is_archived: bool = False
+    archived_at: datetime | None = None
     created_at: datetime
 
 

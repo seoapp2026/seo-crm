@@ -21,6 +21,14 @@ def run_light_migrations():
             statements.append("ALTER TABLE projects ADD COLUMN wp_username TEXT")
         if "wp_app_password" not in cols:
             statements.append("ALTER TABLE projects ADD COLUMN wp_app_password TEXT")
+        if "is_archived" not in cols:
+            statements.append("ALTER TABLE projects ADD COLUMN is_archived BOOLEAN NOT NULL DEFAULT FALSE")
+        if "archived_at" not in cols:
+            statements.append(
+                "ALTER TABLE projects ADD COLUMN archived_at TIMESTAMP WITH TIME ZONE"
+                if is_pg
+                else "ALTER TABLE projects ADD COLUMN archived_at DATETIME"
+            )
 
     if "ai_prompts" in insp.get_table_names():
         prompt_cols = {c["name"] for c in insp.get_columns("ai_prompts")}

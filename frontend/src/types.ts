@@ -14,6 +14,8 @@ export interface Project {
   wp_url?: string | null
   wp_username?: string | null
   wp_app_password?: string | null
+  is_archived: boolean
+  archived_at?: string | null
   created_at: string
 }
 

@@ -64,6 +64,10 @@ class Project(Base):
     wp_url: Mapped[str | None] = mapped_column(Text)
     wp_username: Mapped[str | None] = mapped_column(Text)
     wp_app_password: Mapped[str | None] = mapped_column(Text)
+    # Archived projects remain in the database (and keep their audit trail),
+    # but are excluded from normal project pickers and lists by default.
+    is_archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     niches: Mapped[list["Niche"]] = relationship(back_populates="project")

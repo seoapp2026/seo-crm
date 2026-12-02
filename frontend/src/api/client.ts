@@ -38,7 +38,8 @@ export const api = {
     request<DashboardStats>(`${API_BASE}/dashboard/stats${projectQuery(projectId)}`),
 
   projects: {
-    list: () => request<Project[]>(`${API_BASE}/projects`),
+    list: (includeArchived = false) =>
+      request<Project[]>(`${API_BASE}/projects${includeArchived ? '?include_archived=true' : ''}`),
     create: (data: {
       name: string
       description?: string
@@ -59,6 +60,8 @@ export const api = {
       wp_app_password: string
     }>) =>
       request<Project>(`${API_BASE}/projects/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+    archive: (id: number) => request<Project>(`${API_BASE}/projects/${id}/archive`, { method: 'POST' }),
+    restore: (id: number) => request<Project>(`${API_BASE}/projects/${id}/restore`, { method: 'POST' }),
     remove: (id: number) => request<void>(`${API_BASE}/projects/${id}`, { method: 'DELETE' }),
   },
 
