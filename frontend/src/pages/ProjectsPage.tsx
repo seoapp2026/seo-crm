@@ -20,10 +20,15 @@ const emptyForm = () => ({
 export function ProjectsPage() {
   const { setTopbarAction, toast } = useApp()
   const [showArchived, setShowArchived] = useState(false)
-  const { projects, reload } = useProjects(showArchived)
+  const { projects: allProjects, reload } = useProjects(true)
+  const projects = allProjects.filter((project) => showArchived || !project.is_archived)
+  const archivedWpSources = allProjects.filter(
+    (project) => project.is_archived && project.wp_url && project.wp_username,
+  )
   const [editing, setEditing] = useState<Project | null>(null)
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState(emptyForm())
+  const [connectionSourceId, setConnectionSourceId] = useState('')
 
   useEffect(() => {
     setTopbarAction(
@@ -44,6 +49,7 @@ export function ProjectsPage() {
 
   const openEdit = (p: Project) => {
     setEditing(p)
+    setConnectionSourceId('')
     setForm({
       name: p.name,
       description: p.description || '',
@@ -55,9 +61,6 @@ export function ProjectsPage() {
 
   const save = async () => {
     if (!form.name.trim()) return toast('El nombre es obligatorio')
-    if (!editing && !form.gsc_site_url.trim()) {
-      return toast('La URL de Search Console es obligatoria por proyecto')
-    }
     try {
       const payload = {
         name: form.name,
@@ -194,9 +197,49 @@ export function ProjectsPage() {
           />
         </div>
         {editing && (
-          <p className="muted" style={{ fontSize: 12.5 }}>
-            Tras guardar, ve a <Link to="/integrations">Integraciones Google</Link> para conectar OAuth de este proyecto.
-          </p>
+          <>
+            <div className="field">
+              <label>Conexión WordPress</label>
+              {archivedWpSources.length ? (
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  <select value={connectionSourceId} onChange={(event) => setConnectionSourceId(event.target.value)}>
+                    <option value="">Copiar desde un proyecto archivado…</option>
+                    {archivedWpSources.map((source) => (
+                      <option key={source.id} value={source.id}>
+                        {source.name} — {source.wp_url}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-ghost"
+                    disabled={!connectionSourceId}
+                    onClick={async () => {
+                      if (!editing || !connectionSourceId) return
+                      try {
+                        await api.projects.copyWordPressConnection(editing.id, Number(connectionSourceId))
+                        setConnectionSourceId('')
+                        reload()
+                        toast('Conexión WordPress copiada de forma segura')
+                      } catch (error) {
+                        toast(error instanceof Error ? error.message : 'No se pudo copiar la conexión')
+                      }
+                    }}
+                  >
+                    Copiar conexión
+                  </button>
+                </div>
+              ) : (
+                <p className="muted" style={{ fontSize: 12.5 }}>No hay conexiones archivadas disponibles.</p>
+              )}
+              <p className="muted" style={{ fontSize: 12, marginTop: 6 }}>
+                Copia URL, usuario y contraseña de aplicación sin mostrar la contraseña.
+              </p>
+            </div>
+            <p className="muted" style={{ fontSize: 12.5 }}>
+              Tras guardar, ve a <Link to="/integrations">Integraciones Google</Link> para conectar OAuth de este proyecto.
+            </p>
+          </>
         )}
       </Modal>
     </>

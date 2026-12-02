@@ -128,6 +128,34 @@ def restore_project(project_id: int, db: Session = Depends(get_db)):
     return project
 
 
+@router.post("/{project_id}/copy-wordpress-connection/{source_project_id}", response_model=ProjectOut)
+def copy_wordpress_connection(
+    project_id: int,
+    source_project_id: int,
+    db: Session = Depends(get_db),
+):
+    """Copy a saved WordPress connection without exposing its application password.
+
+    This is intended for promoting a verified test connection to a new live
+    project. The encrypted database value is copied as-is, never returned.
+    """
+    target = db.get(Project, project_id)
+    source = db.get(Project, source_project_id)
+    if not target or not source:
+        raise HTTPException(status_code=404, detail="Proyecto no encontrado")
+    if target.id == source.id:
+        raise HTTPException(status_code=400, detail="El proyecto de origen y destino deben ser distintos")
+    if not source.wp_url or not source.wp_username or not source.wp_app_password:
+        raise HTTPException(status_code=400, detail="El proyecto de origen no tiene una conexión WordPress completa")
+
+    target.wp_url = source.wp_url
+    target.wp_username = source.wp_username
+    target.wp_app_password = source.wp_app_password
+    db.commit()
+    db.refresh(target)
+    return target
+
+
 @router.delete("/{project_id}", status_code=204)
 def delete_project(project_id: int, db: Session = Depends(get_db)):
     project = db.get(Project, project_id)

@@ -58,3 +58,25 @@ class TestProjectArchive(unittest.TestCase):
         self.assertEqual(restore.status_code, 200)
         self.assertFalse(restore.json()["is_archived"])
         self.assertIsNone(restore.json()["archived_at"])
+
+    def test_copy_wordpress_connection_does_not_expose_password(self):
+        source = Project(
+            name="Archived connection",
+            is_archived=True,
+            wp_url="https://example.com",
+            wp_username="wp-automation",
+            wp_app_password="encrypted-value",
+        )
+        self.db.add(source)
+        self.db.commit()
+
+        response = self.client.post(
+            f"{API_PREFIX}/projects/{self.active.id}/copy-wordpress-connection/{source.id}"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["wp_url"], "https://example.com")
+        self.assertEqual(response.json()["wp_username"], "wp-automation")
+        self.assertNotIn("wp_app_password", response.json())
+
+        self.db.refresh(self.active)
+        self.assertEqual(self.active.wp_app_password, "encrypted-value")

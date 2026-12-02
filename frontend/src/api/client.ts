@@ -62,6 +62,11 @@ export const api = {
       request<Project>(`${API_BASE}/projects/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
     archive: (id: number) => request<Project>(`${API_BASE}/projects/${id}/archive`, { method: 'POST' }),
     restore: (id: number) => request<Project>(`${API_BASE}/projects/${id}/restore`, { method: 'POST' }),
+    copyWordPressConnection: (targetProjectId: number, sourceProjectId: number) =>
+      request<Project>(
+        `${API_BASE}/projects/${targetProjectId}/copy-wordpress-connection/${sourceProjectId}`,
+        { method: 'POST' },
+      ),
     remove: (id: number) => request<void>(`${API_BASE}/projects/${id}`, { method: 'DELETE' }),
   },
 
