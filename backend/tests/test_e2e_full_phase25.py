@@ -9,6 +9,7 @@ from sqlalchemy.pool import StaticPool
 from app.constants import API_PREFIX
 from app.database import Base, get_db
 from app.main import app
+from app.models import GoogleAuth, SyncJob
 from app.seed_phase2 import seed_phase2
 
 
@@ -43,6 +44,12 @@ class TestFullPhase25E2E(unittest.TestCase):
         p_res = self.client.post(f"{API_PREFIX}/projects", json={"name": "Aspiradoras Pro 2026"})
         self.assertEqual(p_res.status_code, 201)
         project_id = p_res.json()["id"]
+        self.assertEqual(
+            self.db.query(GoogleAuth).filter(GoogleAuth.project_id == project_id).count(), 3
+        )
+        self.assertEqual(
+            self.db.query(SyncJob).filter(SyncJob.project_id == project_id).count(), 3
+        )
 
         n_res = self.client.post(
             f"{API_PREFIX}/niches",

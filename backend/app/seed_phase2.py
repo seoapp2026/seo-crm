@@ -83,6 +83,45 @@ SYNC_JOB_DEFAULTS = {
 }
 
 
+def ensure_project_google_setup(db: Session, project: Project) -> None:
+    """Ensure a project has its Google connection records and sync jobs."""
+    for service in GoogleServiceType:
+        exists = (
+            db.query(GoogleAuth)
+            .filter(GoogleAuth.project_id == project.id, GoogleAuth.service == service)
+            .first()
+        )
+        if not exists:
+            db.add(GoogleAuth(project_id=project.id, service=service))
+
+    for job_type, (schedule, cron) in SYNC_JOB_DEFAULTS.items():
+        exists = (
+            db.query(SyncJob)
+            .filter(SyncJob.project_id == project.id, SyncJob.job_type == job_type)
+            .first()
+        )
+        if exists:
+            continue
+        enabled = True
+        last_error = None
+        if job_type == SyncJobType.ads and not settings.google_ads_developer_token:
+            last_error = (
+                "Google Ads: falta GOOGLE_ADS_DEVELOPER_TOKEN "
+                "(o conecta OAuth y sincroniza tras configurar el token)"
+            )
+            enabled = False
+        db.add(
+            SyncJob(
+                project_id=project.id,
+                job_type=job_type,
+                schedule=schedule,
+                schedule_cron=cron,
+                enabled=enabled,
+                last_error=last_error,
+            )
+        )
+
+
 def seed_phase2(db: Session):
     if db.query(AiPrompt).count() == 0:
         for item in AI_PROMPTS_SEED:
@@ -107,40 +146,7 @@ def seed_phase2(db: Session):
                 p.is_system = True
 
     for project in db.query(Project).all():
-        for service in GoogleServiceType:
-            exists = (
-                db.query(GoogleAuth)
-                .filter(GoogleAuth.project_id == project.id, GoogleAuth.service == service)
-                .first()
-            )
-            if not exists:
-                db.add(GoogleAuth(project_id=project.id, service=service))
-
-        for job_type, (schedule, cron) in SYNC_JOB_DEFAULTS.items():
-            exists = (
-                db.query(SyncJob)
-                .filter(SyncJob.project_id == project.id, SyncJob.job_type == job_type)
-                .first()
-            )
-            if not exists:
-                enabled = True
-                last_error = None
-                if job_type == SyncJobType.ads and not settings.google_ads_developer_token:
-                    last_error = (
-                        "Google Ads: falta GOOGLE_ADS_DEVELOPER_TOKEN "
-                        "(o conecta OAuth y sincroniza tras configurar el token)"
-                    )
-                    enabled = False
-                db.add(
-                    SyncJob(
-                        project_id=project.id,
-                        job_type=job_type,
-                        schedule=schedule,
-                        schedule_cron=cron,
-                        enabled=enabled,
-                        last_error=last_error,
-                    )
-                )
+        ensure_project_google_setup(db, project)
 
     # Re-enable Ads jobs once developer token is configured
     if settings.google_ads_developer_token:

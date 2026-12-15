@@ -17,6 +17,7 @@ from app.services.project_targets import (
     normalize_gsc_site_url,
 )
 from app.services.structure_import_service import import_site_structure
+from app.seed_phase2 import ensure_project_google_setup
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -77,6 +78,8 @@ def create_project(payload: ProjectCreate, db: Session = Depends(get_db)):
     project = Project(name=payload.name)
     _apply_payload(project, payload)
     db.add(project)
+    db.flush()
+    ensure_project_google_setup(db, project)
     db.commit()
     db.refresh(project)
     return project
