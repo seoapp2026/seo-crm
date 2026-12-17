@@ -75,7 +75,7 @@
         "headerParameters": {"parameters": [{"name": "Notion-Version", "value": "2022-06-28"}]},
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { properties: { Contenido: { title: [ { text: { content: $('CRM: Get changed page').item.json.title || '' } } ] }, URL: { url: $('CRM: Get changed page').item.json.canonical_url || null }, 'Fuente/procedencia': { rich_text: [ { text: { content: 'CRM (evento)' } } ] } } } }}",
+        "jsonBody": "={{ { properties: { Contenido: { title: [ { text: { content: $('CRM: Get changed page').item.json.title || '' } } ] }, URL: { url: $('CRM: Get changed page').item.json.canonical_url || null }, 'Fuente/procedencia': { rich_text: [ { text: { content: `CRM SEO · Project ${$('CRM page changed').item.json.body.project_id} · Page ${$('CRM page changed').item.json.body.page_id}` } } ] }, 'Aprobación humana': { checkbox: false } } } }}",
         "options": {}
       },
       "id": "event-update-notion-row",
@@ -95,7 +95,7 @@
         "headerParameters": {"parameters": [{"name": "Notion-Version", "value": "2022-06-28"}]},
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { parent: { database_id: 'a857f461363d828a81ec81934bccf465' }, properties: { Contenido: { title: [ { text: { content: $('CRM: Get changed page').item.json.title || '' } } ] }, URL: { url: $('CRM: Get changed page').item.json.canonical_url || null }, 'Fuente/procedencia': { rich_text: [ { text: { content: 'CRM (evento)' } } ] } } } }}",
+        "jsonBody": "={{ { parent: { database_id: 'a857f461363d828a81ec81934bccf465' }, properties: { Contenido: { title: [ { text: { content: $('CRM: Get changed page').item.json.title || '' } } ] }, URL: { url: $('CRM: Get changed page').item.json.canonical_url || null }, 'Fuente/procedencia': { rich_text: [ { text: { content: `CRM SEO · Project ${$('CRM page changed').item.json.body.project_id} · Page ${$('CRM page changed').item.json.body.page_id}` } } ] }, 'Aprobación humana': { checkbox: false } } } }}",
         "options": {}
       },
       "id": "event-create-notion-row",
