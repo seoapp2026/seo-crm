@@ -1,0 +1,118 @@
+{
+  "name": "EVENT · CRM Page → Notion Review (all projects) v4",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "seo-crm/content-ready-v4",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "event-crm-webhook",
+      "name": "CRM page changed",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "credentials": {"httpHeaderAuth": {"id": "", "name": "Header Auth account 4"}}
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://crmpersonal.es/api/seo-crm/v1/pages/{{ $json.body.page_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "event-get-crm-page",
+      "name": "CRM: Get changed page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300],
+      "credentials": {"httpHeaderAuth": {"id": "9pK18i9l4kpdmKda", "name": "Header Auth account 2"}}
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.notion.com/v1/databases/a857f461363d828a81ec81934bccf465/query",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "notionApi",
+        "sendHeaders": true,
+        "headerParameters": {"parameters": [{"name": "Notion-Version", "value": "2022-06-28"}]},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { filter: { property: 'URL', url: { equals: $('CRM: Get changed page').item.json.canonical_url } }, page_size: 1 } }}",
+        "options": {}
+      },
+      "id": "event-find-notion-row",
+      "name": "Notion: Find CRM page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 300],
+      "credentials": {"notionApi": {"id": "e54UGYJId5kwP0VQ", "name": "Notion account"}}
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {"caseSensitive": true, "leftValue": "", "typeValidation": "strict"},
+          "conditions": [{"id": "row-exists", "leftValue": "={{ $json.results.length }}", "rightValue": 0, "operator": {"type": "number", "operation": "gt"}}],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "event-row-exists",
+      "name": "Notion row exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.notion.com/v1/pages/{{ $json.results[0].id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "notionApi",
+        "sendHeaders": true,
+        "headerParameters": {"parameters": [{"name": "Notion-Version", "value": "2022-06-28"}]},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { properties: { Contenido: { title: [ { text: { content: $('CRM: Get changed page').item.json.title || '' } } ] }, URL: { url: $('CRM: Get changed page').item.json.canonical_url || null }, 'Fuente/procedencia': { rich_text: [ { text: { content: 'CRM (evento)' } } ] } } } }}",
+        "options": {}
+      },
+      "id": "event-update-notion-row",
+      "name": "Notion: Update row",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1120, 200],
+      "credentials": {"notionApi": {"id": "e54UGYJId5kwP0VQ", "name": "Notion account"}}
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.notion.com/v1/pages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "notionApi",
+        "sendHeaders": true,
+        "headerParameters": {"parameters": [{"name": "Notion-Version", "value": "2022-06-28"}]},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { parent: { database_id: 'a857f461363d828a81ec81934bccf465' }, properties: { Contenido: { title: [ { text: { content: $('CRM: Get changed page').item.json.title || '' } } ] }, URL: { url: $('CRM: Get changed page').item.json.canonical_url || null }, 'Fuente/procedencia': { rich_text: [ { text: { content: 'CRM (evento)' } } ] } } } }}",
+        "options": {}
+      },
+      "id": "event-create-notion-row",
+      "name": "Notion: Create row",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1120, 400],
+      "credentials": {"notionApi": {"id": "e54UGYJId5kwP0VQ", "name": "Notion account"}}
+    }
+  ],
+  "connections": {
+    "CRM page changed": {"main": [[{"node": "CRM: Get changed page", "type": "main", "index": 0}]]},
+    "CRM: Get changed page": {"main": [[{"node": "Notion: Find CRM page", "type": "main", "index": 0}]]},
+    "Notion: Find CRM page": {"main": [[{"node": "Notion row exists?", "type": "main", "index": 0}]]},
+    "Notion row exists?": {"main": [[{"node": "Notion: Update row", "type": "main", "index": 0}], [{"node": "Notion: Create row", "type": "main", "index": 0}]]}
+  },
+  "active": false,
+  "settings": {"executionOrder": "v1"},
+  "pinData": {}
+}
