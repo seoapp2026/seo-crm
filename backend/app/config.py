@@ -49,6 +49,13 @@ class Settings(BaseSettings):
     sync_ga4_cron: str = "0 7 * * *"
     sync_ads_cron: str = "0 8 * * 1"
 
+    # ── Event-driven n8n delivery ──────────────────────────────────────────
+    # Empty values deliberately keep the legacy workflows untouched.  Once the
+    # replacement n8n webhook is active, Railway supplies both values and page
+    # changes are delivered immediately instead of waiting for a polling run.
+    n8n_content_webhook_url: str = ""
+    n8n_webhook_secret: str = ""
+
     # ── Option 2: DataForSEO research ───────────────────────────────────────
     dataforseo_login: str = ""
     dataforseo_password: str = ""

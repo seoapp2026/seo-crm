@@ -1,6 +1,6 @@
 import datetime as dt
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -9,6 +9,7 @@ from app.models import Page
 from app.schemas import PageCreate, PageOut, PageUpdate
 from app.schemas_phase2 import PageBulkUpdateRequest, PageBulkUpdateResponse
 from app.services.cascade_delete import purge_page
+from app.services.n8n_events import deliver_page_changed
 from app.services.pagination import DEFAULT_LIMIT, DEFAULT_SKIP, MAX_LIMIT, fetch_page, set_page_headers
 
 router = APIRouter(prefix="/pages", tags=["pages"])
@@ -42,7 +43,11 @@ def list_pages(
 
 
 @router.post("", response_model=PageOut, status_code=201)
-def create_page(payload: PageCreate, db: Session = Depends(get_db)):
+def create_page(
+    payload: PageCreate,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
     # Set both timestamps explicitly. This avoids relying on a database-level
     # default which may be absent on older production schemas.
     now = dt.datetime.now(dt.timezone.utc)
@@ -50,6 +55,12 @@ def create_page(payload: PageCreate, db: Session = Depends(get_db)):
     db.add(page)
     db.commit()
     db.refresh(page)
+    background_tasks.add_task(
+        deliver_page_changed,
+        page_id=page.id,
+        project_id=page.project_id,
+        event="page.created",
+    )
     return _to_page_out(page, db)
 
 
@@ -62,7 +73,12 @@ def get_page(page_id: int, db: Session = Depends(get_db)):
 
 
 @router.patch("/{page_id}", response_model=PageOut)
-def update_page(page_id: int, payload: PageUpdate, db: Session = Depends(get_db)):
+def update_page(
+    page_id: int,
+    payload: PageUpdate,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
     page = db.get(Page, page_id)
     if not page:
         raise HTTPException(status_code=404, detail="Página no encontrada")
@@ -71,6 +87,12 @@ def update_page(page_id: int, payload: PageUpdate, db: Session = Depends(get_db)
     page.updated_at = dt.datetime.now(dt.timezone.utc)
     db.commit()
     db.refresh(page)
+    background_tasks.add_task(
+        deliver_page_changed,
+        page_id=page.id,
+        project_id=page.project_id,
+        event="page.updated",
+    )
     return _to_page_out(page, db)
 
 

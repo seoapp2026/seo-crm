@@ -1,0 +1,138 @@
+{
+  "name": "EVENT · Notion Approval → WordPress Draft (all projects)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "seo-crm/notion-approved",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "event-notion-webhook",
+      "name": "Notion page approved",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const event = $input.first().json.body || {};\nconst pageId = event.entity?.id;\nif (!pageId || !String(event.type || '').startsWith('page.')) return [];\nreturn [{ json: { notion_page_id: pageId } }];"
+      },
+      "id": "event-normalize-approval",
+      "name": "Extract Notion page ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.notion.com/v1/pages/{{ $json.notion_page_id }}",
+        "authentication": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {"parameters": [{"name": "Notion-Version", "value": "2022-06-28"}]},
+        "options": {}
+      },
+      "id": "event-get-notion-page",
+      "name": "Notion: Get changed page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const page = $input.first().json;\nconst props = page.properties || {};\nconst status = props.approval_status?.select?.name || props.Estado?.select?.name || '';\nconst projectId = props.project_id?.number;\nconst crmPageId = props.crm_page_id?.number;\nconst alreadyPushed = props.wp_pushed?.checkbox === true;\nif (status.toLowerCase() !== 'approved' || alreadyPushed || !projectId || !crmPageId) return [];\nreturn [{ json: { notion_page_id: page.id, project_id: Number(projectId), crm_page_id: Number(crmPageId) } }];"
+      },
+      "id": "event-validate-approval",
+      "name": "Validate pending approval",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://crmpersonal.es/api/seo-crm/v1/wordpress/push",
+        "authentication": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { project_id: $json.project_id, page_ids: [ $json.crm_page_id ], post_status: 'draft' } }}",
+        "options": {}
+      },
+      "id": "event-push-wordpress",
+      "name": "CRM: Push draft to WordPress",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1120, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = ($input.first().json.items || [])[0] || {};\nreturn [{ json: { notion_page_id: $('Validate pending approval').item.json.notion_page_id, ok: ($input.first().json.success_count || 0) > 0, wp_post_id: result.wp_post_id || null, wp_url: result.wp_url || null, canonical_url: result.canonical_url || null, message: result.message || 'Push failed' } }];"
+      },
+      "id": "event-map-push-result",
+      "name": "Map WordPress result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1340, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {"options": {"caseSensitive": true, "leftValue": "", "typeValidation": "strict"}, "conditions": [{"id": "push-ok", "leftValue": "={{ $json.ok }}", "rightValue": true, "operator": {"type": "boolean", "operation": "true", "name": "filter"}}], "combinator": "and"},
+        "options": {}
+      },
+      "id": "event-push-ok",
+      "name": "WordPress push succeeded?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1560, 300]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.notion.com/v1/pages/{{ $json.notion_page_id }}",
+        "authentication": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {"parameters": [{"name": "Notion-Version", "value": "2022-06-28"}]},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { properties: { wp_post_id: { number: $json.wp_post_id }, wp_url: { url: $json.wp_url }, canonical_url: { url: $json.canonical_url }, wp_pushed: { checkbox: true }, push_status: { rich_text: [ { text: { content: $json.message || 'pushed' } } ] }, last_push: { date: { start: $now.toISO() } } } } }}",
+        "options": {}
+      },
+      "id": "event-mark-pushed",
+      "name": "Notion: Mark draft pushed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1780, 200]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.notion.com/v1/pages/{{ $json.notion_page_id }}",
+        "authentication": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {"parameters": [{"name": "Notion-Version", "value": "2022-06-28"}]},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { properties: { push_status: { rich_text: [ { text: { content: ('ERROR: ' + ($json.message || 'push failed')).slice(0, 1900) } } ] }, last_push: { date: { start: $now.toISO() } } } } }}",
+        "options": {}
+      },
+      "id": "event-log-failure",
+      "name": "Notion: Log failed push",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1780, 400]
+    }
+  ],
+  "connections": {
+    "Notion page approved": {"main": [[{"node": "Extract Notion page ID", "type": "main", "index": 0}]]},
+    "Extract Notion page ID": {"main": [[{"node": "Notion: Get changed page", "type": "main", "index": 0}]]},
+    "Notion: Get changed page": {"main": [[{"node": "Validate pending approval", "type": "main", "index": 0}]]},
+    "Validate pending approval": {"main": [[{"node": "CRM: Push draft to WordPress", "type": "main", "index": 0}]]},
+    "CRM: Push draft to WordPress": {"main": [[{"node": "Map WordPress result", "type": "main", "index": 0}]]},
+    "Map WordPress result": {"main": [[{"node": "WordPress push succeeded?", "type": "main", "index": 0}]]},
+    "WordPress push succeeded?": {"main": [[{"node": "Notion: Mark draft pushed", "type": "main", "index": 0}], [{"node": "Notion: Log failed push", "type": "main", "index": 0}]]}
+  },
+  "active": false,
+  "settings": {"executionOrder": "v1"},
+  "pinData": {}
+}
