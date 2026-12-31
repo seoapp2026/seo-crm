@@ -27,7 +27,7 @@ export function HelpPage() {
     <div className="help-page">
       <div className="banner">
         <strong>Guía completa del CRM.</strong> Cómo está pensada la herramienta, cada pantalla, Google,
-        Option 2 (DataForSEO), caps de coste y glosario. Actualizada con el flujo live de Análisis SEO.
+        DataForSEO, costes y el recorrido de contenido entre CRM, Notion y WordPress.
       </div>
 
       <nav className="help-toc card card-pad">
@@ -35,6 +35,7 @@ export function HelpPage() {
         <ol className="help-toc-list">
           <li><a href="#idea">Idea general y fases</a></li>
           <li><a href="#orden">Orden recomendado de trabajo</a></li>
+          <li><a href="#flujo-contenido">Guía paso a paso: CRM → Notion → WordPress</a></li>
           <li><a href="#filtro">Filtro de proyecto (scope)</a></li>
           <li><a href="#pantallas">Pantallas del menú</a></li>
           <li><a href="#ads">Keywords Ads (Google Ads)</a></li>
@@ -91,8 +92,45 @@ Option 2 (aparte del árbol):
             <Link to="/research">Análisis SEO</Link> (DataForSEO) + <Link to="/products">Productos</Link>.
           </li>
           <li><Link to="/ai">Generador IA</Link> o <Link to="/assistants">Asistentes</Link> — borradores a revisar.</li>
-          <li><Link to="/wordpress">WordPress</Link> — exporta estructura; publicas tú a mano.</li>
+          <li><Link to="/wordpress">WordPress</Link> — conecta la web y prepara los borradores; revisa y publica tú.</li>
         </ol>
+      </section>
+
+      <section id="flujo-contenido" className="card card-pad help-section">
+        <h2>Guía práctica: CRM → Notion → WordPress</h2>
+        <p>Este recorrido permite preparar contenido en el CRM, revisarlo en la base maestra de Notion y enviarlo a WordPress como borrador. La publicación final la decides tú.</p>
+        <h3>Antes de empezar con una web</h3>
+        <ol>
+          <li>En <Link to="/projects">Proyectos</Link>, crea o selecciona el proyecto de la web. Para este ejemplo, selecciona <strong>Mundo Calcetines</strong> en el filtro superior.</li>
+          <li>Comprueba que el proyecto tiene configurada la web WordPress y que la conexión funciona desde <Link to="/wordpress">WordPress</Link>. Cada web necesita su propia configuración de conexión.</li>
+          <li>La integración debe tener acceso a la base maestra <strong>Contenidos</strong> de Notion y sus automatizaciones deben estar activas. Pide ayuda técnica si la web aún no está conectada.</li>
+        </ol>
+        <h3>1. Prepara la página en el CRM</h3>
+        <ol>
+          <li>En <Link to="/niches">Nichos</Link>, crea o selecciona el tema. En <Link to="/pages">Páginas</Link>, crea la página dentro del proyecto y nicho correctos; añade su título y guarda.</li>
+          <li>Si lo necesitas, añade términos en <Link to="/keywords">Palabras clave</Link> y usa <Link to="/research">Análisis SEO</Link> para investigar. Las consultas reales a DataForSEO pueden tener coste.</li>
+          <li>En <Link to="/ai">Generador IA</Link>, selecciona la página y genera un borrador si deseas usar IA. Revisa el resultado y copia el texto: generar no significa que se guarde o publique automáticamente. Las solicitudes a la API de IA pueden tener coste.</li>
+          <li>Guarda en la página del CRM el contenido que quieras enviar a WordPress. Al guardar la página se envía un evento para crear o actualizar su registro de revisión en Notion.</li>
+        </ol>
+        <h3>2. Revisa y aprueba en Notion</h3>
+        <ol>
+          <li>Abre la base maestra <strong>Contenidos</strong> y localiza la fila del proyecto y página. El campo <strong>Fuente/procedencia</strong> identifica el proyecto y la página del CRM; consérvalo para que la integración pueda identificarlos.</li>
+          <li>Comprueba que es la página correcta. El contenido enviado a WordPress se toma del CRM: si corriges el texto en Notion, incorpora también la corrección en el CRM antes de aprobar.</li>
+          <li>Cuando esté listo, marca la casilla <strong>Aprobación humana</strong>. La automatización de n8n procesa la aprobación y solicita al CRM el envío del borrador a WordPress.</li>
+          <li>Revisa <strong>Resultado ejecución</strong>, <strong>WP ID</strong>, <strong>URL WordPress</strong> y <strong>Última sync WP</strong>. Tras un envío correcto, la automatización puede desmarcar la aprobación; no significa por sí solo que haya fallado.</li>
+        </ol>
+        <h3>3. Revisa y publica en WordPress</h3>
+        <ol>
+          <li>Abre WordPress y busca el borrador mediante la URL o el ID registrado. Comprueba el título, texto, formato, imágenes y enlaces.</li>
+          <li>Publica solo cuando estés conforme. Una nueva aprobación envía el estado de borrador, por lo que debes revisar el estado de cualquier página ya publicada antes de reenviarla.</li>
+          <li>Para una corrección, modifica y guarda el contenido en el CRM, revisa la fila en Notion y vuelve a aprobar. Cuando existe un ID WordPress vinculado, el CRM intenta actualizar esa página; comprueba el resultado y el ID antes de asumir que no hay duplicados.</li>
+        </ol>
+        <h3>Si algo no aparece</h3>
+        <ul>
+          <li>Confirma el proyecto seleccionado y que guardaste la página en el CRM. No crees otra fila de Notion para resolver un retraso.</li>
+          <li>Comprueba el resultado y el ID en Notion y la lista de borradores de WordPress. Si aparece un error o no llega, facilita una captura y el nombre de la página al responsable técnico para revisar la conexión y las ejecuciones de n8n.</li>
+          <li>Para futuras webs se reutiliza el CRM y la base maestra cuando estén configurados; cada proyecto debe tener su destino WordPress y accesos correctos antes de probarlo.</li>
+        </ul>
       </section>
 
       <section id="filtro" className="card card-pad help-section">
@@ -156,7 +194,7 @@ Option 2 (aparte del árbol):
           <li><strong>Google OAuth</strong> — conectar GSC, GA4, Ads por proyecto.</li>
           <li><strong>Sincronización</strong> — jobs gsc / ga4 / ads (programados o “ahora”).</li>
           <li><strong>Competidores</strong> — dominios + notas (contexto IA; no crawl automático).</li>
-          <li><strong>WordPress</strong> — export JSON de estructura; publicación manual.</li>
+          <li><strong>WordPress</strong> — conexión, envío de borradores y exportación de estructura; revisa antes de publicar.</li>
         </ul>
       </section>
 
